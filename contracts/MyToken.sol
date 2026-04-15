@@ -8,6 +8,7 @@ contract MyToken {
 
     uint256 public totalSupply;
     mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => unit256)) public allowance;
 
     constructor(string memory _name, string memory _symbol, uint8 _decimal) {
         name = _name;
@@ -19,5 +20,12 @@ contract MyToken {
     function _mint(uint256 amount, address owner) internal {
     totalSupply += amount;
     balanceOf[owner] += amount;
+    }
+
+    function transfer(uint256 amount, address to) external {
+        require(balanceOf[msg.sender] >= amount, "insufficient balance");
+
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
     }
 }
