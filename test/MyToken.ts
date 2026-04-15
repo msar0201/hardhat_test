@@ -2,6 +2,7 @@ import hre from "hardhat";
 import { expect } from "chai";
 import { MyToken } from "../typechain-types";
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
+import { emit } from "node:cluster";
 
 const mintingAmount = 100n;
 const decimals = 18n;
@@ -53,10 +54,7 @@ describe("My Token", () => {
       const signer0 = signers[0];
       const signer1 = signers[1];
       await expect(
-         myTokenC.transfer(
-          hre.ethers.parseUnits("0.5", 18),
-          signer1.address,
-        )
+        myTokenC.transfer(hre.ethers.parseUnits("0.5", 18), signer1.address),
       )
         .to.emit(myTokenC, "Transfer")
         .withArgs(
@@ -80,6 +78,43 @@ describe("My Token", () => {
           signer1.address,
         ),
       ).to.be.revertedWith("insufficient balance");
+    });
+  });
+  describe("TransferFrom", () => {
+    it("should emit Approval event", async () => {
+      const signer1 = signers[1];
+      await expect(
+        myTokenC.approve(
+          signer1.address,
+          hre.ethers.parseUnits("10", decimals),
+        ),
+      )
+        .to.emit(myTokenC, "Approval")
+        .withArgs(signer1.address, hre.ethers.parseUnits("10", decimals));
+    });
+    it("should be reverted with insufficient allowance error", async () => {
+      const signer0 = signers[0];
+      const signer1 = signers[1];
+      await expect(
+        myTokenC
+          .connect(signer1)
+          .transferFrom(
+            signer0.address,
+            signer1.address,
+            hre.ethers.parseUnits("1", decimals),
+          ),
+      ).to.be.revertedWith("insufficient allowance");
+    });
+    it("approve & transferFrom", async () => {
+      const s0 = signers[0];
+      const s1 = signers[1];
+      const a = hre.ethers.parseUnits("10", decimals);
+
+      await myTokenC.approve(s1.address, a);
+
+      await myTokenC.connect(s1).transferFrom(s0.address, s1.address, a);
+
+      expect(await myTokenC.balanceOf(s1.address)).equal(a);
     });
   });
 });
